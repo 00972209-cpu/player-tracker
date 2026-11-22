@@ -1,0 +1,27 @@
+name: 選手情報雲端自動追蹤
+
+on:
+  workflow_dispatch: # 允許你隨時在網頁上手動按按鈕測試
+  schedule:
+    # 設定每 10 分鐘自動執行一次
+    - cron: '7,17,27,37,47,57 * * * *'
+
+jobs:
+  run-tracker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取得程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安裝必要工具包
+        run: pip install requests feedparser
+
+      - name: 執行追蹤程式
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python cloud_test.py
