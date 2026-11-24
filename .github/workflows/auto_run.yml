@@ -1,16 +1,18 @@
 name: 選手情報雲端自動追蹤
 
 on:
-  workflow_dispatch: # 允許你隨時在網頁上手動按按鈕測試
+  workflow_dispatch:
   schedule:
-    # 設定每 10 分鐘自動執行一次
     - cron: '7,17,27,37,47,57 * * * *'
+
+permissions:
+  contents: write
 
 jobs:
   run-tracker:
     runs-on: ubuntu-latest
     steps:
-      - name: 取得程式碼
+      - name: 取得程式碼與歷史紀錄
         uses: actions/checkout@v4
 
       - name: 設定 Python 環境
@@ -21,7 +23,15 @@ jobs:
       - name: 安裝必要工具包
         run: pip install requests feedparser
 
-      - name: 執行追蹤程式
+      - name: 執行轉會與兵役雷達
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        run: python cloud_test.py
+        run: python transfer_radar.py
+
+      - name: 儲存已通知紀錄（避免重複洗版）
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add notified_news.txt || true
+          git commit -m "更新已通知新聞紀錄" || exit 0
+          git push
