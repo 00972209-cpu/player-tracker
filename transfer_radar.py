@@ -3,27 +3,28 @@ import urllib.parse
 import feedparser
 import requests
 
+# ================= Kiin & Ruler 專屬雷達設定 =================
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
 
-# ================= 專屬追蹤名單（中/英/韓三語精準搜尋） =================
-PLAYERS = [
-    {
-        "name": "Kiin",
-        "queries": ["Kiin LoL", "기인 LCK", "김기인"],
-    },
-    {
-        "name": "Ruler",
-        "queries": ["Ruler LoL", "룰러 LCK", "박재혁"],
-    },
-    {
-        "name": "Zeus",
-        "queries": ["Zeus LoL", "제우스 LCK", "최우제"],
-    },
-]
+# 使用精準搜尋詞（加上 LoL / LCK / Gen.G 等前綴，避免抓到「尺」的無關新聞）
+PLAYER_QUERIES = {
+    "Kiin (金기인)": [
+        '"Kiin" LoL',
+        '"Kiin" LCK',
+        '"기인" 롤',  # 韓文：Kiin LoL
+        '"김기인" LCK',  # 韓文：本名金基仁 LCK
+    ],
+    "Ruler (朴재혁)": [
+        '"Ruler" LoL',
+        '"Ruler" LCK',
+        '"룰러" 롤',  # 韓文：Ruler LoL
+        '"박재혁" 롤',  # 韓文：本名朴載赫 LoL
+    ],
+}
 
-# ================= 轉會・兵役・退役三語關鍵字庫 =================
+# 涵蓋「中、英、韓」三語的轉會、合約、兵役、退役關鍵字
 KEYWORDS = [
-    # 繁體中文
+    # 中文
     "轉會",
     "離隊",
     "續約",
@@ -34,42 +35,40 @@ KEYWORDS = [
     "體檢",
     "退役",
     "退休",
+    "FA",
     "自由人",
     "官宣",
     "合約",
     "報價",
-    "商討",
-    "戰隊",
-    # 英文國際快訊
-    "FA",
-    "free agent",
+    "陣容",
+    "重返",
+    # 英文
     "leave",
     "join",
     "sign",
-    "re-sign",
     "extend",
+    "re-sign",
     "military",
-    "enlist",
     "retire",
-    "official",
-    "contract",
+    "free agent",
     "roster",
-    # 韓文第一手電競報導（最快消息來源！）
-    "이적",
-    "재계약",
-    "계약",
-    "종료",
-    "영입",
-    "군대",
-    "병역",
-    "입대",
-    "면제",
-    "은퇴",
-    "오피셜",
-    "스토브리그",
-    "거취",
+    "contract",
+    "official",
+    "announce",
+    "part ways",
+    # 韓文（第一手 LCK 韓媒用字）
+    "이적",  # 轉會
+    "재계약",  # 續約
+    "영입",  # 引進/加盟
+    "종료",  # 合約結束
+    "입대",  # 入伍
+    "군대",  # 軍隊/兵役
+    "은퇴",  # 退役
+    "스토브리그",  # 轉會期 (Stove League)
+    "로스터",  # 陣容名單
+    "오피셜",  # 官宣 (Official)
 ]
-# ================================================================
+# ============================================================
 
 HISTORY_FILE = "notified_news.txt"
 
@@ -89,12 +88,12 @@ def save_history(link):
 def send_discord(title, link, published, player, lang_tag):
     data = {
         "content": (
-            f"🚨 **【{player} 情報快訊｜{lang_tag}】** 偵測到關鍵動態！"
+            f"🚨 **【{player}｜{lang_tag}】** 偵測到轉會 / 兵役 / 動態快訊！"
         ),
         "embeds": [{
             "title": title,
             "url": link,
-            "color": 15158332,  # 醒目的紅色邊框
+            "color": 16766720,  # Gen.G 金色系邊框
             "footer": {"text": f"發布時間：{published}"},
         }],
     }
@@ -105,41 +104,42 @@ def check_news():
     notified_links = load_history()
     new_count = 0
 
-    for player in PLAYERS:
-        p_name = player["name"]
-        # 對應三種語言的 Google News 伺服器：繁中、英文、韓文第一手
-        sources = [
-            (
-                player["queries"][0],
-                "hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
-                "中文報導",
-            ),
-            (player["queries"][0], "hl=en-US&gl=US&ceid=US:en", "英文快訊"),
-            (player["queries"][1], "hl=ko&gl=KR&ceid=KR:ko", "韓國首發"),
-            (player["queries"][2], "hl=ko&gl=KR&ceid=KR:ko", "韓國首發(本名)"),
-        ]
+    # 三大語系來源：韓國第一手(ko)、國際外電(en)、繁體中文(zh-TW)
+    sources = [
+        ("韓媒快訊", "hl=ko&gl=KR&ceid=KR:ko"),
+        ("國際外電", "hl=en-US&gl=US&ceid=US:en"),
+        ("中文報導", "hl=zh-TW&gl=TW&ceid=TW:zh-Hant"),
+    ]
 
-        for q_text, locale, lang_tag in sources:
-            query = urllib.parse.quote(q_text)
-            rss_url = f"https://news.google.com/rss/search?q={query}&{locale}"
-            feed = feedparser.parse(rss_url)
-
-            for entry in feed.entries[:6]:  # 每個來源檢查最新 6 則
-                title = entry.title
-                link = entry.link
-                published = entry.get("published", "剛剛")
-
-                if link in notified_links:
+    for player, queries in PLAYER_QUERIES.items():
+        for q in queries:
+            encoded_q = urllib.parse.quote(q)
+            for lang_tag, region_param in sources:
+                # 韓文搜尋詞只跑韓媒，英文搜尋詞跑國際與中文，加快掃描速度
+                if any("\uac00" <= ch <= "\ud7a3" for ch in q) and lang_tag != "韓媒快訊":
+                    continue
+                if not any("\uac00" <= ch <= "\ud7a3" for ch in q) and lang_tag == "韓媒快訊":
                     continue
 
-                if any(kw.lower() in title.lower() for kw in KEYWORDS):
-                    print(f"發現 [{p_name}] 新情報 ({lang_tag})：{title}")
-                    send_discord(title, link, published, p_name, lang_tag)
-                    save_history(link)
-                    notified_links.add(link)
-                    new_count += 1
+                rss_url = f"https://news.google.com/rss/search?q={encoded_q}&{region_param}"
+                feed = feedparser.parse(rss_url)
 
-    print(f"掃描完成，本次共推播 {new_count} 則新動態。")
+                for entry in feed.entries[:6]:  # 每個來源檢查最新 6 則
+                    title = entry.title
+                    link = entry.link
+                    published = entry.get("published", "剛剛")
+
+                    if link in notified_links:
+                        continue
+
+                    if any(kw.lower() in title.lower() for kw in KEYWORDS):
+                        print(f"[{lang_tag}] 發現新情報：{title}")
+                        send_discord(title, link, published, player, lang_tag)
+                        save_history(link)
+                        notified_links.add(link)
+                        new_count += 1
+
+    print(f"掃描完成！本次共推播 {new_count} 則 Kiin / Ruler 最新情報。")
 
 
 if __name__ == "__main__":
