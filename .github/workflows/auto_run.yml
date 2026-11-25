@@ -3,7 +3,8 @@ name: 選手情報雲端自動追蹤
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    # 改成每 5 分鐘自動執行一次
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
 
 permissions:
   contents: write
