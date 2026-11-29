@@ -6,159 +6,97 @@
   <title>Kiin & Ruler 即時情報儀表板</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
-  <meta name="theme-color" content="#0d0f14" />
   <style>
-    :root {
-      --bg: #0d0f14;
-      --card: #161a23;
-      --border: #262c3a;
-      --gold: #aa8a3e;
-      --gold-light: #e2c06d;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --blue: #3b82f6;
-      --red: #ef4444;
+    :root { --bg:#0d0f14; --card:#161a23; --border:#262c3a; --gold:#aa8a3e; --gold-l:#e2c06d; --text:#f1f5f9; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:20px; }
+    .container { max-width:960px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:20px; border-bottom:1px solid var(--border); margin-bottom:24px; }
+    h1 { font-size:1.4rem; color:var(--gold-l); }
+    .status { background:var(--card); border:1px solid var(--border); padding:6px 14px; border-radius:99px; font-size:0.85rem; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-bottom:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-top:3px solid var(--gold); border-radius:12px; padding:18px; }
+    .p-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .av-box { display:flex; align-items:center; gap:10px; }
+    .av { width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--gold); }
+    .badge { background:rgba(170,138,62,0.15); color:var(--gold-l); padding:3px 10px; border-radius:6px; font-size:0.8rem; }
+    .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.9rem; }
+    .row span:first-child { color:var(--muted); }
+    .btns { display:flex; gap:8px; margin-bottom:16px; }
+    button { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:7px 14px; border-radius:8px; cursor:pointer; }
+    button.active { background:var(--gold); color:#000; font-weight:bold; }
+    .item { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:10px; }
+    .meta { display:flex; gap:8px; font-size:0.8rem; margin-bottom:6px; color:var(--muted); }
+    .tag { padding:2px 8px; border-radius:4px; font-weight:bold; background:rgba(59,130,246,0.2); color:#93c5fd; }
+    .tag.r { background:rgba(239,68,68,0.2); color:#fca5a5; }
+    a { color:var(--text); text-decoration:none; font-weight:500; }
+    a:hover { color:var(--gold-l); }
+    .empty { text-align:center; padding:30px; background:var(--card); border:1px dashed var(--border); border-radius:12px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚡ Kiin & Ruler 轉會・兵役即時雷達</h1>
+      <div class="status">雲端最後巡邏：<strong id="scan">讀取中...</strong></div>
+    </header>
+    <div class="grid">
+      <div class="card">
+        <div class="p-head">
+          <div class="av-box"><img src="./kiin.png" class="av" onerror="this.style.display='none'"><div><strong>Kiin</strong> <small style="color:var(--gold-l)">김기인</small></div></div>
+          <span class="badge">TOP 上路</span>
+        </div>
+        <div class="row"><span>關鍵字</span><span>Kiin / 기인 / 김기인</span></div>
+        <div class="row"><span>捕捉快訊</span><span id="c-kiin">0 則</span></div>
+      </div>
+      <div class="card">
+        <div class="p-head">
+          <div class="av-box"><img src="./ruler.png" class="av" onerror="this.style.display='none'"><div><strong>Ruler</strong> <small style="color:var(--gold-l)">박재혁</small></div></div>
+          <span class="badge">ADC 下路</span>
+        </div>
+        <div class="row"><span>關鍵字</span><span>Ruler / 룰러 / 박재혁</span></div>
+        <div class="row"><span>捕捉快訊</span><span id="c-ruler">0 則</span></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="active" onclick="setF('ALL',this)">全部動態</button>
+      <button onclick="setF('Kiin',this)">只看 Kiin</button>
+      <button onclick="setF('Ruler',this)">只看 Ruler</button>
+    </div>
+    <div id="list"><div class="empty">正在連線讀取雲端資料...</div></div>
+  </div>
+  <script>
+    let news = [], cur = 'ALL';
+    async function load() {
+      try {
+        const res = await fetch('dashboard_data.json?t=' + Date.now());
+        if (!res.ok) throw 0;
+        const d = await res.json();
+        document.getElementById('scan').textContent = d.last_scan || '等待掃描';
+        news = d.news || [];
+        document.getElementById('c-kiin').textContent = news.filter(n => n.player === 'Kiin').length + ' 則';
+        document.getElementById('c-ruler').textContent = news.filter(n => n.player === 'Ruler').length + ' 則';
+        render();
+      } catch (e) {
+        document.getElementById('scan').textContent = '等待首次執行';
+        document.getElementById('list').innerHTML = '<div class="empty">📡 雷達已就緒，每 5 分鐘自動巡邏中...</div>';
+      }
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      padding: 20px;
+    function setF(f, b) {
+      cur = f;
+      document.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      render();
     }
-    .container { max-width: 960px; margin: 0 auto; }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
+    function render() {
+      const f = cur === 'ALL' ? news : news.filter(n => n.player === cur);
+      document.getElementById('list').innerHTML = f.length ? f.map(i => `
+        <div class="item">
+          <div class="meta"><span class="tag ${i.player==='Ruler'?'r':''}">${i.player_label}</span><span>${i.lang}</span><span>${i.published}</span></div>
+          <a href="${i.link}" target="_blank">${i.title}</a>
+        </div>`).join('') : '<div class="empty">目前尚無 2 小時內的最新快訊</div>';
     }
-    h1 {
-      font-size: 1.5rem;
-      background: linear-gradient(90deg, var(--gold-light), #fff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      background: var(--green);
-      border-radius: 50%;
-      box-shadow: 0 0 8px var(--green);
-    }
-    .players-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-    .player-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--gold);
-      border-radius: 12px;
-      padding: 20px;
-    }
-    .player-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .avatar-box {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .player-avatar {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--gold);
-      background-color: #0d0f14;
-    }
-    .player-name { font-size: 1.25rem; font-weight: 700; }
-    .player-kr { font-size: 0.9rem; color: var(--gold-light); margin-left: 6px; }
-    .role-badge {
-      background: rgba(170, 138, 62, 0.15);
-      color: var(--gold-light);
-      padding: 3px 10px;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      font-size: 0.92rem;
-    }
-    .info-row:last-child { border-bottom: none; }
-    .info-label { color: var(--muted); }
-    .controls {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-    button.filter-btn {
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 7px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: all 0.2s;
-    }
-    button.filter-btn.active, button.filter-btn:hover {
-      background: var(--gold);
-      color: #000;
-      border-color: var(--gold);
-      font-weight: 600;
-    }
-    .news-list { display: flex; flex-direction: column; gap: 12px; }
-    .news-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      transition: transform 0.15s, border-color 0.15s;
-    }
-    .news-item:hover {
-      border-color: var(--gold);
-      transform: translateY(-2px);
-    }
-    .news-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .tag {
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
-    .tag-kiin { background: rgba(59, 130, 246,
+    load(); setInterval(load, 60000);
+  </script>
+</body>
+</html>
