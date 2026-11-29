@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kiin & Ruler 即時情報儀表板</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
   <meta name="theme-color" content="#090d16" />
   <style>
     :root {
@@ -276,49 +278,6 @@
 
     loadDashboard();
     setInterval(loadDashboard, 60000);
-  </script>
-
-  <!-- 第 2 段：賽博藍紫雙子星 PNG 圖示生成器 -->
-  <script>
-    (function() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512; canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-
-      // 深空黑底
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, 96); ctx.fill();
-
-      // 藍紫漸層外框
-      const grad = ctx.createLinearGradient(0, 0, 512, 512);
-      grad.addColorStop(0, '#38bdf8');
-      grad.addColorStop(1, '#c084fc');
-      ctx.strokeStyle = grad; ctx.lineWidth = 18;
-      ctx.beginPath(); ctx.roundRect(24, 24, 464, 464, 80); ctx.stroke();
-
-      // 中央斜切能量線
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(290, 90); ctx.lineTo(222, 422); ctx.stroke();
-
-      // 左側冰川藍 K
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '900 210px Arial';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('K', 155, 265);
-
-      // 右側霓虹紫 R
-      ctx.fillStyle = '#c084fc';
-      ctx.fillText('R', 360, 265);
-
-      const pngUrl = canvas.toDataURL('image/png');
-      const iconLink = document.createElement('link');
-      iconLink.rel = 'icon'; iconLink.type = 'image/png'; iconLink.href = pngUrl;
-      document.head.appendChild(iconLink);
-
-      const appleLink = document.createElement('link');
-      appleLink.rel = 'apple-touch-icon'; appleLink.href = pngUrl;
-      document.head.appendChild(appleLink);
-    })();
   </script>
 </body>
 </html>
