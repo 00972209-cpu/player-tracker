@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import json
 import os
 import time
 import urllib.parse
@@ -7,18 +8,16 @@ import requests
 
 # ================= Kiin & Ruler 專屬即時雷達設定 =================
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
-
-# 只推播「幾小時內」發布的新聞（設為 2 代表超過 2 小時前的舊聞一律不發）
 MAX_AGE_HOURS = 2
 
 PLAYER_QUERIES = {
-    "Kiin (金기인)": [
+    "Kiin": [
         '"Kiin" LoL when:1d',
         '"Kiin" LCK when:1d',
         '"기인" 롤 when:1d',
         '"김기인" LCK when:1d',
     ],
-    "Ruler (朴재혁)": [
+    "Ruler": [
         '"Ruler" LoL when:1d',
         '"Ruler" LCK when:1d',
         '"룰러" 롤 when:1d',
@@ -26,8 +25,12 @@ PLAYER_QUERIES = {
     ],
 }
 
+PLAYER_DISPLAY = {
+    "Kiin": "Kiin (金기인)",
+    "Ruler": "Ruler (朴재혁)",
+}
+
 KEYWORDS = [
-    # 中文
     "轉會",
     "離隊",
     "續約",
@@ -45,7 +48,6 @@ KEYWORDS = [
     "報價",
     "陣容",
     "重返",
-    # 英文
     "leave",
     "join",
     "sign",
@@ -59,7 +61,6 @@ KEYWORDS = [
     "official",
     "announce",
     "part ways",
-    # 韓文
     "이적",
     "재계약",
     "영입",
@@ -74,6 +75,7 @@ KEYWORDS = [
 # ===============================================================
 
 HISTORY_FILE = "notified_news.txt"
+DASHBOARD_FILE = "dashboard_data.json"
 
 
 def load_history():
@@ -88,10 +90,29 @@ def save_history(link):
         f.write(link + "\n")
 
 
-def send_discord(title, link, tw_pub_str, player, lang_tag):
+def load_dashboard():
+    if not os.path.exists(DASHBOARD_FILE):
+        return {"last_scan": "", "news": []}
+    try:
+        with open(DASHBOARD_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"last_scan": "", "news": []}
+
+
+def save_dashboard(data):
+    # 最多保留最新 50 則動態在網頁上，避免檔案過大
+    data["news"] = data["news"][:50]
+    with open(DASHBOARD_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def send_discord(title, link, tw_pub_str, player_label, lang_tag):
+    if not WEBHOOK_URL:
+        return
     data = {
         "content": (
-            f"⚡ **【{player}｜{lang_tag} 即時快訊】** 偵測到最新動態！"
+            f"⚡ **【{player_label}｜{lang_tag} 即時快訊】** 偵測到最新動態！"
         ),
         "embeds": [{
             "title": title,
@@ -105,9 +126,11 @@ def send_discord(title, link, tw_pub_str, player, lang_tag):
 
 def check_news():
     notified_links = load_history()
+    dashboard_data = load_dashboard()
     new_count = 0
     now_utc = datetime.now(timezone.utc)
     tw_tz = timezone(timedelta(hours=8))
+    now_tw_str = now_utc.astimezone(tw_tz).strftime("%Y-%m-%d %H:%M:%S")
 
     sources = [
         ("韓媒快訊", "hl=ko&gl=KR&ceid=KR:ko"),
@@ -115,7 +138,8 @@ def check_news():
         ("中文報導", "hl=zh-TW&gl=TW&ceid=TW:zh-Hant"),
     ]
 
-    for player, queries in PLAYER_QUERIES.items():
+    for player_key, queries in PLAYER_QUERIES.items():
+        player_label = PLAYER_DISPLAY[player_key]
         for q in queries:
             encoded_q = urllib.parse.quote(q)
             for lang_tag, region_param in sources:
@@ -127,7 +151,6 @@ def check_news():
                 rss_url = f"https://news.google.com/rss/search?q={encoded_q}&{region_param}"
                 feed = feedparser.parse(rss_url)
 
-                # 1. 取出前 30 則，並強制依照「實際發布時間由新到舊」重新排序
                 valid_entries = [
                     e for e in feed.entries[:30] if e.get("published_parsed")
                 ]
@@ -136,13 +159,11 @@ def check_news():
                 )
 
                 for entry in valid_entries:
-                    # 2. 計算新聞發布距離現在過了多久
                     pub_utc = datetime.fromtimestamp(
                         time.mktime(entry.published_parsed), tz=timezone.utc
                     )
                     age_hours = (now_utc - pub_utc).total_seconds() / 3600
 
-                    # 超過 MAX_AGE_HOURS 的舊聞直接跳過！
                     if age_hours > MAX_AGE_HOURS:
                         continue
 
@@ -156,17 +177,30 @@ def check_news():
                         tw_pub_str = pub_utc.astimezone(tw_tz).strftime(
                             "%Y-%m-%d %H:%M"
                         )
-                        print(
-                            f"[{lang_tag}] 發現即時情報 ({age_hours:.1f}小時前)：{title}"
-                        )
+                        print(f"[{lang_tag}] 發現即時情報：{title}")
                         send_discord(
-                            title, link, tw_pub_str, player, lang_tag
+                            title, link, tw_pub_str, player_label, lang_tag
                         )
                         save_history(link)
                         notified_links.add(link)
+
+                        # 寫入儀表板最新動態最上方
+                        dashboard_data["news"].insert(
+                            0,
+                            {
+                                "player": player_key,
+                                "player_label": player_label,
+                                "lang": lang_tag,
+                                "title": title,
+                                "link": link,
+                                "published": tw_pub_str,
+                            },
+                        )
                         new_count += 1
 
-    print(f"掃描完成！本次共推播 {new_count} 則 {MAX_AGE_HOURS} 小時內的新情報。")
+    dashboard_data["last_scan"] = now_tw_str
+    save_dashboard(dashboard_data)
+    print(f"掃描完成！本次共推播 {new_count} 則新情報，並已同步更新儀表板資料。")
 
 
 if __name__ == "__main__":
