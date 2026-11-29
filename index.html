@@ -6,7 +6,7 @@
   <title>Kiin & Ruler 即時情報儀表板</title>
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#0d0f14" />
   <style>
     :root {
       --bg: #0d0f14;
@@ -81,6 +81,19 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
+    }
+    .avatar-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .player-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      background-color: #0d0f14;
     }
     .player-name { font-size: 1.25rem; font-weight: 700; }
     .player-kr { font-size: 0.9rem; color: var(--gold-light); margin-left: 6px; }
@@ -183,7 +196,10 @@
     <section class="players-grid">
       <div class="player-card">
         <div class="player-header">
-          <div><span class="player-name">Kiin</span><span class="player-kr">김기인 (金基仁)</span></div>
+          <div class="avatar-box">
+            <img src="./kiin.png" alt="Kiin" class="player-avatar" onerror="this.style.display='none'" />
+            <div><span class="player-name">Kiin</span><span class="player-kr">김기인 (金基仁)</span></div>
+          </div>
           <span class="role-badge">TOP 上路</span>
         </div>
         <div class="info-row"><span class="info-label">追蹤關鍵字</span><span>Kiin / 기인 / 김기인</span></div>
@@ -193,7 +209,10 @@
 
       <div class="player-card">
         <div class="player-header">
-          <div><span class="player-name">Ruler</span><span class="player-kr">박재혁 (朴載赫)</span></div>
+          <div class="avatar-box">
+            <img src="./ruler.png" alt="Ruler" class="player-avatar" onerror="this.style.display='none'" />
+            <div><span class="player-name">Ruler</span><span class="player-kr">박재혁 (朴載赫)</span></div>
+          </div>
           <span class="role-badge">ADC 下路</span>
         </div>
         <div class="info-row"><span class="info-label">追蹤關鍵字</span><span>Ruler / 룰러 / 박재혁</span></div>
@@ -204,80 +223,4 @@
 
     <div class="controls">
       <button class="filter-btn active" onclick="setFilter('ALL', this)">全部動態</button>
-      <button class="filter-btn" onclick="setFilter('Kiin', this)">只看 Kiin</button>
-      <button class="filter-btn" onclick="setFilter('Ruler', this)">只看 Ruler</button>
-    </div>
-
-    <main id="news-container" class="news-list">
-      <div class="empty-state">正在連線讀取雲端雷達資料...</div>
-    </main>
-  </div>
-
-  <!-- 第 1 段：新聞資料抓取主程式 -->
-  <script>
-    let allNews = [];
-    let currentFilter = 'ALL';
-
-    async function loadDashboard() {
-      try {
-        const res = await fetch('dashboard_data.json?t=' + Date.now());
-        if (!res.ok) throw new Error('尚未產生資料檔');
-        const data = await res.json();
-
-        document.getElementById('last-scan').textContent = data.last_scan || '等待首次掃描';
-        allNews = data.news || [];
-
-        document.getElementById('count-kiin').textContent =
-          allNews.filter(n => n.player === 'Kiin').length + ' 則';
-        document.getElementById('count-ruler').textContent =
-          allNews.filter(n => n.player === 'Ruler').length + ' 則';
-
-        renderNews();
-      } catch (err) {
-        document.getElementById('last-scan').textContent = '等待第一次雷達執行';
-        document.getElementById('news-container').innerHTML = `
-          <div class="empty-state">
-            📡 雷達已就緒！目前尚未累積新快訊（或正在等待下一次 5 分鐘自動巡邏）。<br>
-            一旦偵測到 2 小時內的最新韓媒/外電快訊，這裡與你的 Discord 會同步更新！
-          </div>`;
-      }
-    }
-
-    function setFilter(filter, btn) {
-      currentFilter = filter;
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderNews();
-    }
-
-    function renderNews() {
-      const container = document.getElementById('news-container');
-      const filtered = currentFilter === 'ALL'
-        ? allNews
-        : allNews.filter(n => n.player === currentFilter);
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            目前此分類尚無 2 小時內的最新轉會或兵役快訊，雲端每 5 分鐘持續監控中...
-          </div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(item => `
-        <article class="news-item">
-          <div class="news-meta">
-            <span class="tag ${item.player === 'Kiin' ? 'tag-kiin' : 'tag-ruler'}">${item.player_label}</span>
-            <span class="tag tag-lang">${item.lang}</span>
-            <span class="news-time">發布時間：${item.published}</span>
-          </div>
-          <a class="news-title" href="${item.link}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-        </article>
-      `).join('');
-    }
-
-    loadDashboard();
-    setInterval(loadDashboard, 60000);
-  </script>
-</body>
-</html>
+      <button class="filter-btn" onclick="setFilter
