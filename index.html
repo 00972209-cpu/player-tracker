@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kiin & Ruler 即時情報儀表板</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d0f14'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23aa8a3e' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='22' fill='none' stroke='%23aa8a3e' stroke-width='2.5' stroke-opacity='0.6'/%3E%3Cline x1='50' y1='50' x2='76' y2='24' stroke='%23e2c06d' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='5' fill='%23e2c06d'/%3E%3Ccircle cx='70' cy='30' r='4.5' fill='%23ef4444'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d0f14'/%3E%3Ccircle cx='50' cy='50' r='36' fill='none' stroke='%23aa8a3e' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='22' fill='none' stroke='%23aa8a3e' stroke-width='2.5' stroke-opacity='0.6'/%3E%3Cline x1='50' y1='50' x2='76' y2='24' stroke='%23e2c06d' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='5' fill='%23e2c06d'/%3E%3Ccircle cx='70' cy='30' r='4.5' fill='%23ef4444'/%3E%3C/svg%3E" />
-  <meta name="theme-color" content="#0d0f14" />
+  <meta name="theme-color" content="#090d16" />
   <style>
     :root {
       --bg: #0d0f14;
@@ -213,13 +211,13 @@
     </main>
   </div>
 
+  <!-- 第 1 段：新聞資料抓取主程式 -->
   <script>
     let allNews = [];
     let currentFilter = 'ALL';
 
     async function loadDashboard() {
       try {
-        // 加上時間戳避免瀏覽器快取舊資料
         const res = await fetch('dashboard_data.json?t=' + Date.now());
         if (!res.ok) throw new Error('尚未產生資料檔');
         const data = await res.json();
@@ -277,45 +275,50 @@
     }
 
     loadDashboard();
-    // 網頁開著時，每 60 秒自動刷新一次最新數據
     setInterval(loadDashboard, 60000);
-    <script>
-  (function() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512; canvas.height = 512;
-    const ctx = canvas.getContext('2d');
+  </script>
 
-    // 深空黑底
-    ctx.fillStyle = '#090d16';
-    ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, 96); ctx.fill();
+  <!-- 第 2 段：賽博藍紫雙子星 PNG 圖示生成器 -->
+  <script>
+    (function() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
 
-    // 藍紫漸層外框
-    const grad = ctx.createLinearGradient(0, 0, 512, 512);
-    grad.addColorStop(0, '#38bdf8');
-    grad.addColorStop(1, '#c084fc');
-    ctx.strokeStyle = grad; ctx.lineWidth = 18;
-    ctx.beginPath(); ctx.roundRect(24, 24, 464, 464, 80); ctx.stroke();
+      // 深空黑底
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, 96); ctx.fill();
 
-    // 中央斜切能量線
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(290, 90); ctx.lineTo(222, 422); ctx.stroke();
+      // 藍紫漸層外框
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(1, '#c084fc');
+      ctx.strokeStyle = grad; ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.roundRect(24, 24, 464, 464, 80); ctx.stroke();
 
-    // 左側冰川藍 K
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '900 210px Arial';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('K', 155, 265);
+      // 中央斜切能量線
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(290, 90); ctx.lineTo(222, 422); ctx.stroke();
 
-    // 右側霓虹紫 R
-    ctx.fillStyle = '#c084fc';
-    ctx.fillText('R', 360, 265);
+      // 左側冰川藍 K
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '900 210px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('K', 155, 265);
 
-    const link = document.createElement('link');
-    link.rel = 'icon'; link.type = 'image/png';
-    link.href = canvas.toDataURL('image/png');
-    document.head.appendChild(link);
-  })();
-</script>
+      // 右側霓虹紫 R
+      ctx.fillStyle = '#c084fc';
+      ctx.fillText('R', 360, 265);
+
+      const pngUrl = canvas.toDataURL('image/png');
+      const iconLink = document.createElement('link');
+      iconLink.rel = 'icon'; iconLink.type = 'image/png'; iconLink.href = pngUrl;
+      document.head.appendChild(iconLink);
+
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon'; appleLink.href = pngUrl;
+      document.head.appendChild(appleLink);
+    })();
   </script>
 </body>
 </html>
