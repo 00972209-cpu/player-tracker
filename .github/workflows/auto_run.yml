@@ -3,7 +3,6 @@ name: 選手情報雲端自動追蹤
 on:
   workflow_dispatch:
   schedule:
-    # 改成每 5 分鐘自動執行一次
     - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
 
 permissions:
@@ -29,10 +28,10 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: python transfer_radar.py
 
-      - name: 儲存已通知紀錄（避免重複洗版）
+      - name: 儲存已通知紀錄與儀表板資料
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add notified_news.txt || true
-          git commit -m "更新已通知新聞紀錄" || exit 0
+          git add notified_news.txt dashboard_data.json || true
+          git commit -m "更新已通知新聞與儀表板數據" || exit 0
           git push
