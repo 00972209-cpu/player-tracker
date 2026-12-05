@@ -6,9 +6,16 @@ import urllib.parse
 import feedparser
 import requests
 
-# ================= Kiin & Ruler 專屬即時雷達設定 =================
+# ================= Kiin & Ruler 全功能情報雷達設定 =================
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
 MAX_AGE_HOURS = 2
+
+# 【預留直播偵測設定】未來拿到新戰隊的頻道 ID 後，直接填入引號內即可啟用開台通知！
+# 例如 Chzzk 網址為 https://chzzk.naver.com/live/abcdef12345，就填入 "abcdef12345"
+STREAM_CHANNELS = {
+    "Kiin": {"platform": "chzzk", "channel_id": ""},  # 未來填入 Kiin 的 Chzzk ID
+    "Ruler": {"platform": "soop", "channel_id": ""},  # 未來填入 Ruler 的 SOOP 或 Chzzk ID
+}
 
 PLAYER_QUERIES = {
     "Kiin": [
@@ -16,12 +23,14 @@ PLAYER_QUERIES = {
         '"Kiin" LCK when:1d',
         '"기인" 롤 when:1d',
         '"김기인" LCK when:1d',
+        '"기인" 이적 OR 루머 OR 펨코 when:1d',  # 韓網論壇與爆料加強
     ],
     "Ruler": [
         '"Ruler" LoL when:1d',
         '"Ruler" LCK when:1d',
         '"룰러" 롤 when:1d',
         '"박재혁" 롤 when:1d',
+        '"룰러" 이적 OR 루머 OR 펨코 when:1d',  # 韓網論壇與爆料加強
     ],
 }
 
@@ -30,52 +39,30 @@ PLAYER_DISPLAY = {
     "Ruler": "Ruler (朴재혁)",
 }
 
-KEYWORDS = [
-    "轉會",
-    "離隊",
-    "續約",
-    "加盟",
-    "兵役",
-    "入伍",
-    "免役",
-    "體檢",
-    "退役",
-    "退休",
-    "FA",
-    "自由人",
-    "官宣",
-    "合約",
-    "報價",
-    "陣容",
-    "重返",
-    "leave",
-    "join",
-    "sign",
-    "extend",
-    "re-sign",
-    "military",
-    "retire",
-    "free agent",
-    "roster",
-    "contract",
-    "official",
-    "announce",
-    "part ways",
-    "이적",
-    "재계약",
-    "영입",
-    "종료",
-    "입대",
-    "군대",
-    "은퇴",
-    "스토브리그",
-    "로스터",
-    "오피셜",
+MILITARY_KW = ["兵役", "入伍", "免役", "體檢", "military", "입대", "군대", "병역", "면제"]
+TRANSFER_KW = [
+    "轉會", "離隊", "續約", "加盟", "退役", "退休", "FA", "自由人", "官宣",
+    "合約", "報價", "陣容", "重返", "leave", "join", "sign", "extend", "re-sign",
+    "retire", "free agent", "roster", "contract", "official", "announce",
+    "part ways", "이적", "재계약", "영입", "종료", "은퇴", "스토브리그", "로스터", "오피셜",
 ]
+RUMOR_KW = ["爆料", "傳聞", "rumor", "leak", "펨코", "인벤", "찌라시", "썰"]
+ALL_KEYWORDS = MILITARY_KW + TRANSFER_KW + RUMOR_KW
 # ===============================================================
 
 HISTORY_FILE = "notified_news.txt"
 DASHBOARD_FILE = "dashboard_data.json"
+
+
+def classify_tag(title):
+    t = title.lower()
+    if any(k.lower() in t for k in MILITARY_KW):
+        return "兵役動態"
+    if any(k.lower() in t for k in RUMOR_KW):
+        return "韓網爆料"
+    if any(k.lower() in t for k in TRANSFER_KW):
+        return "轉會情報"
+    return "一般快訊"
 
 
 def load_history():
@@ -85,43 +72,94 @@ def load_history():
         return set(line.strip() for line in f)
 
 
-def save_history(link):
+def save_history(item_id):
     with open(HISTORY_FILE, "a", encoding="utf-8") as f:
-        f.write(link + "\n")
+        f.write(item_id + "\n")
 
 
 def load_dashboard():
     if not os.path.exists(DASHBOARD_FILE):
-        return {"last_scan": "", "news": []}
+        return {"last_scan": "", "streams": {}, "news": []}
     try:
         with open(DASHBOARD_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+            if "streams" not in data:
+                data["streams"] = {}
+            return data
     except Exception:
-        return {"last_scan": "", "news": []}
+        return {"last_scan": "", "streams": {}, "news": []}
 
 
 def save_dashboard(data):
-    # 最多保留最新 50 則動態在網頁上，避免檔案過大
     data["news"] = data["news"][:50]
     with open(DASHBOARD_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def send_discord(title, link, tw_pub_str, player_label, lang_tag):
+def send_discord(title, link, tw_pub_str, player_label, lang_tag, category_tag):
     if not WEBHOOK_URL:
         return
+    color = 15158332 if category_tag == "兵役動態" else (10181046 if category_tag == "韓網爆料" else 16766720)
     data = {
-        "content": (
-            f"⚡ **【{player_label}｜{lang_tag} 即時快訊】** 偵測到最新動態！"
-        ),
+        "content": f"⚡ **【{player_label}｜{category_tag}｜{lang_tag}】** 偵測到最新動態！",
         "embeds": [{
             "title": title,
             "url": link,
-            "color": 16766720,
-            "footer": {"text": f"新聞發布時間 (台灣時間)：{tw_pub_str}"},
+            "color": color,
+            "footer": {"text": f"發布時間 (台灣時間)：{tw_pub_str}"},
         }],
     }
     requests.post(WEBHOOK_URL, json=data)
+
+
+def check_streams(notified_links, dashboard_data):
+    """預留的 Chzzk / SOOP 直播狀態偵測引擎"""
+    headers = {"User-Agent": "Mozilla/5.0"}
+    for player, cfg in STREAM_CHANNELS.items():
+        cid = cfg.get("channel_id", "").strip()
+        platform = cfg.get("platform", "")
+        if not cid:
+            dashboard_data["streams"][player] = {"is_live": False, "url": ""}
+            continue
+
+        is_live = False
+        stream_url = ""
+        stream_title = ""
+
+        try:
+            if platform == "chzzk":
+                stream_url = f"https://chzzk.naver.com/live/{cid}"
+                api = f"https://api.chzzk.naver.com/polling/v2/channels/{cid}/live-status"
+                res = requests.get(api, headers=headers, timeout=8).json()
+                content = res.get("content") or {}
+                if content.get("status") == "OPEN":
+                    is_live = True
+                    stream_title = content.get("liveTitle", "Chzzk 直播中")
+            elif platform == "soop":
+                stream_url = f"https://play.sooplive.co.kr/{cid}"
+                api = f"https://bjapi.afreecatv.com/api/{cid}/station"
+                res = requests.get(api, headers=headers, timeout=8).json()
+                if res.get("broad"):
+                    is_live = True
+                    stream_title = res["broad"].get("broad_title", "SOOP 直播中")
+        except Exception as e:
+            print(f"[{player}] 直播狀態檢查略過：{e}")
+
+        dashboard_data["streams"][player] = {
+            "is_live": is_live,
+            "url": stream_url,
+            "title": stream_title,
+        }
+
+        if is_live and WEBHOOK_URL:
+            live_key = f"LIVE_{player}_{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H')}"
+            if live_key not in notified_links:
+                requests.post(WEBHOOK_URL, json={
+                    "content": f"🔴 **【{PLAYER_DISPLAY[player]} 開台啦！】** 正在 {platform.upper()} 直播中！",
+                    "embeds": [{"title": stream_title, "url": stream_url, "color": 65280}]
+                })
+                save_history(live_key)
+                notified_links.add(live_key)
 
 
 def check_news():
@@ -132,8 +170,12 @@ def check_news():
     tw_tz = timezone(timedelta(hours=8))
     now_tw_str = now_utc.astimezone(tw_tz).strftime("%Y-%m-%d %H:%M:%S")
 
+    # 1. 檢查直播開台狀態
+    check_streams(notified_links, dashboard_data)
+
+    # 2. 巡邏新聞與韓網論壇爆料
     sources = [
-        ("韓媒快訊", "hl=ko&gl=KR&ceid=KR:ko"),
+        ("韓媒/論壇", "hl=ko&gl=KR&ceid=KR:ko"),
         ("國際外電", "hl=en-US&gl=US&ceid=US:en"),
         ("中文報導", "hl=zh-TW&gl=TW&ceid=TW:zh-Hant"),
     ]
@@ -143,25 +185,19 @@ def check_news():
         for q in queries:
             encoded_q = urllib.parse.quote(q)
             for lang_tag, region_param in sources:
-                if any("\uac00" <= ch <= "\ud7a3" for ch in q) and lang_tag != "韓媒快訊":
+                if any("\uac00" <= ch <= "\ud7a3" for ch in q) and lang_tag != "韓媒/論壇":
                     continue
-                if not any("\uac00" <= ch <= "\ud7a3" for ch in q) and lang_tag == "韓媒快訊":
+                if not any("\uac00" <= ch <= "\ud7a3" for ch in q) and lang_tag == "韓媒/論壇":
                     continue
 
                 rss_url = f"https://news.google.com/rss/search?q={encoded_q}&{region_param}"
                 feed = feedparser.parse(rss_url)
 
-                valid_entries = [
-                    e for e in feed.entries[:30] if e.get("published_parsed")
-                ]
-                valid_entries.sort(
-                    key=lambda e: e.published_parsed, reverse=True
-                )
+                valid_entries = [e for e in feed.entries[:30] if e.get("published_parsed")]
+                valid_entries.sort(key=lambda e: e.published_parsed, reverse=True)
 
                 for entry in valid_entries:
-                    pub_utc = datetime.fromtimestamp(
-                        time.mktime(entry.published_parsed), tz=timezone.utc
-                    )
+                    pub_utc = datetime.fromtimestamp(time.mktime(entry.published_parsed), tz=timezone.utc)
                     age_hours = (now_utc - pub_utc).total_seconds() / 3600
 
                     if age_hours > MAX_AGE_HOURS:
@@ -173,23 +209,20 @@ def check_news():
                     if link in notified_links:
                         continue
 
-                    if any(kw.lower() in title.lower() for kw in KEYWORDS):
-                        tw_pub_str = pub_utc.astimezone(tw_tz).strftime(
-                            "%Y-%m-%d %H:%M"
-                        )
-                        print(f"[{lang_tag}] 發現即時情報：{title}")
-                        send_discord(
-                            title, link, tw_pub_str, player_label, lang_tag
-                        )
+                    if any(kw.lower() in title.lower() for kw in ALL_KEYWORDS):
+                        tw_pub_str = pub_utc.astimezone(tw_tz).strftime("%Y-%m-%d %H:%M")
+                        category_tag = classify_tag(title)
+                        print(f"[{category_tag}][{lang_tag}] 發現即時情報：{title}")
+                        send_discord(title, link, tw_pub_str, player_label, lang_tag, category_tag)
                         save_history(link)
                         notified_links.add(link)
 
-                        # 寫入儀表板最新動態最上方
                         dashboard_data["news"].insert(
                             0,
                             {
                                 "player": player_key,
                                 "player_label": player_label,
+                                "category": category_tag,
                                 "lang": lang_tag,
                                 "title": title,
                                 "link": link,
