@@ -1,5 +1,5 @@
 {
-  "last_scan": "2026-12-05 17:41:42",
+  "last_scan": "2026-12-05 18:40:16",
   "news": [
     {
       "player": "Kiin",
@@ -65,5 +65,15 @@
       "link": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBCZ21VanFQdUNzS2I1d3JDczIwbklXcEU1M2V1ZkRmREpQSGtpQXhZRXVVam1PYXNlTTY5ODBiZ3RWdTFVMmVxZUI1TllySVl1TUE?oc=5",
       "published": "2026-11-29 15:27"
     }
-  ]
+  ],
+  "streams": {
+    "Kiin": {
+      "is_live": false,
+      "url": ""
+    },
+    "Ruler": {
+      "is_live": false,
+      "url": ""
+    }
+  }
 }
