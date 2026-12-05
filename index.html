@@ -14,23 +14,28 @@
     header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:20px; border-bottom:1px solid var(--border); margin-bottom:24px; }
     h1 { font-size:1.4rem; color:var(--gold-l); }
     .status { background:var(--card); border:1px solid var(--border); padding:6px 14px; border-radius:99px; font-size:0.85rem; color:var(--muted); }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-bottom:24px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; margin-bottom:24px; }
     .card { background:var(--card); border:1px solid var(--border); border-top:3px solid var(--gold); border-radius:12px; padding:18px; }
     .p-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
     .av-box { display:flex; align-items:center; gap:10px; }
     .av { width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--gold); }
     .badge { background:rgba(170,138,62,0.15); color:var(--gold-l); padding:3px 10px; border-radius:6px; font-size:0.8rem; }
+    .live-badge { display:none; background:#ef4444; color:#fff; padding:2px 8px; border-radius:99px; font-size:0.75rem; font-weight:bold; margin-left:6px; text-decoration:none; }
     .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.9rem; }
     .row span:first-child { color:var(--muted); }
+    .links { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+    .links a { background:#1f2532; border:1px solid var(--border); color:var(--gold-l); padding:4px 10px; border-radius:6px; font-size:0.78rem; text-decoration:none; }
+    .links a:hover { border-color:var(--gold); }
     .btns { display:flex; gap:8px; margin-bottom:16px; }
     button { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:7px 14px; border-radius:8px; cursor:pointer; }
     button.active { background:var(--gold); color:#000; font-weight:bold; }
     .item { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:10px; }
-    .meta { display:flex; gap:8px; font-size:0.8rem; margin-bottom:6px; color:var(--muted); }
+    .meta { display:flex; gap:8px; font-size:0.8rem; margin-bottom:6px; color:var(--muted); flex-wrap:wrap; }
     .tag { padding:2px 8px; border-radius:4px; font-weight:bold; background:rgba(59,130,246,0.2); color:#93c5fd; }
     .tag.r { background:rgba(239,68,68,0.2); color:#fca5a5; }
-    a { color:var(--text); text-decoration:none; font-weight:500; }
-    a:hover { color:var(--gold-l); }
+    .cat { padding:2px 8px; border-radius:4px; font-weight:bold; background:rgba(170,138,62,0.2); color:var(--gold-l); }
+    .item a { color:var(--text); text-decoration:none; font-weight:500; }
+    .item a:hover { color:var(--gold-l); }
     .empty { text-align:center; padding:30px; background:var(--card); border:1px dashed var(--border); border-radius:12px; color:var(--muted); }
   </style>
 </head>
@@ -43,19 +48,29 @@
     <div class="grid">
       <div class="card">
         <div class="p-head">
-          <div class="av-box"><img src="./kiin.png" class="av" onerror="this.style.display='none'"><div><strong>Kiin</strong> <small style="color:var(--gold-l)">김기인</small></div></div>
+          <div class="av-box"><img src="./kiin.png" class="av" onerror="this.style.display='none'"><div><strong>Kiin</strong> <small style="color:var(--gold-l)">김기인</small><a id="live-Kiin" class="live-badge" target="_blank">🔴 直播中</a></div></div>
           <span class="badge">TOP 上路</span>
         </div>
         <div class="row"><span>關鍵字</span><span>Kiin / 기인 / 김기인</span></div>
         <div class="row"><span>捕捉快訊</span><span id="c-kiin">0 則</span></div>
+        <div class="links">
+          <a href="https://chzzk.naver.com/search?query=기인" target="_blank">📺 Chzzk 搜尋</a>
+          <a href="https://www.sooplive.co.kr/search?szKeyword=기인" target="_blank">🎥 SOOP 搜尋</a>
+          <a href="https://www.op.gg/summoners/kr/Kiin-KR1" target="_blank">📊 OP.GG</a>
+        </div>
       </div>
       <div class="card">
         <div class="p-head">
-          <div class="av-box"><img src="./ruler.png" class="av" onerror="this.style.display='none'"><div><strong>Ruler</strong> <small style="color:var(--gold-l)">박재혁</small></div></div>
+          <div class="av-box"><img src="./ruler.png" class="av" onerror="this.style.display='none'"><div><strong>Ruler</strong> <small style="color:var(--gold-l)">박재혁</small><a id="live-Ruler" class="live-badge" target="_blank">🔴 直播中</a></div></div>
           <span class="badge">ADC 下路</span>
         </div>
         <div class="row"><span>關鍵字</span><span>Ruler / 룰러 / 박재혁</span></div>
         <div class="row"><span>捕捉快訊</span><span id="c-ruler">0 則</span></div>
+        <div class="links">
+          <a href="https://chzzk.naver.com/search?query=룰러" target="_blank">📺 Chzzk 搜尋</a>
+          <a href="https://www.sooplive.co.kr/search?szKeyword=룰러" target="_blank">🎥 SOOP 搜尋</a>
+          <a href="https://www.op.gg/summoners/kr/Ruler-KR1" target="_blank">📊 OP.GG</a>
+        </div>
       </div>
     </div>
     <div class="btns">
@@ -76,6 +91,12 @@
         news = d.news || [];
         document.getElementById('c-kiin').textContent = news.filter(n => n.player === 'Kiin').length + ' 則';
         document.getElementById('c-ruler').textContent = news.filter(n => n.player === 'Ruler').length + ' 則';
+        ['Kiin', 'Ruler'].forEach(p => {
+          const st = (d.streams || {})[p];
+          const el = document.getElementById('live-' + p);
+          if (st && st.is_live && st.url) { el.style.display = 'inline-block'; el.href = st.url; }
+          else { el.style.display = 'none'; }
+        });
         render();
       } catch (e) {
         document.getElementById('scan').textContent = '等待首次執行';
@@ -92,7 +113,12 @@
       const f = cur === 'ALL' ? news : news.filter(n => n.player === cur);
       document.getElementById('list').innerHTML = f.length ? f.map(i => `
         <div class="item">
-          <div class="meta"><span class="tag ${i.player==='Ruler'?'r':''}">${i.player_label}</span><span>${i.lang}</span><span>${i.published}</span></div>
+          <div class="meta">
+            <span class="tag ${i.player==='Ruler'?'r':''}">${i.player_label}</span>
+            <span class="cat">${i.category || '即時快訊'}</span>
+            <span>${i.lang}</span>
+            <span>${i.published}</span>
+          </div>
           <a href="${i.link}" target="_blank">${i.title}</a>
         </div>`).join('') : '<div class="empty">目前尚無 2 小時內的最新快訊</div>';
     }
