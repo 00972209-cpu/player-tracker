@@ -13,8 +13,8 @@ MAX_AGE_HOURS = 2
 # 【預留直播偵測設定】未來拿到新戰隊的頻道 ID 後，直接填入引號內即可啟用開台通知！
 # 例如 Chzzk 網址為 https://chzzk.naver.com/live/abcdef12345，就填入 "abcdef12345"
 STREAM_CHANNELS = {
-    "Kiin": {"platform": "chzzk", "channel_id": ""},  # 未來填入 Kiin 的 Chzzk ID
-    "Ruler": {"platform": "soop", "channel_id": ""},  # 未來填入 Ruler 的 SOOP 或 Chzzk ID
+    "Kiin": {"platform": "chzzk", "channel_id": "8290089b4cc92dab6240054444cc17cc"},  # 填入 Kiin 的 Chzzk ID
+    "Ruler": {"platform": "soop", "channel_id": "pwh9811"},  # 填入 Ruler 的 SOOP 或 Chzzk ID
 }
 
 PLAYER_QUERIES = {
