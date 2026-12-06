@@ -23,9 +23,9 @@
     .live-badge { display:none; background:#ef4444; color:#fff; padding:2px 8px; border-radius:99px; font-size:0.75rem; font-weight:bold; margin-left:6px; text-decoration:none; }
     .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.9rem; }
     .row span:first-child { color:var(--muted); }
-    .links { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
-    .links a { background:#1f2532; border:1px solid var(--border); color:var(--gold-l); padding:4px 10px; border-radius:6px; font-size:0.78rem; text-decoration:none; }
-    .links a:hover { border-color:var(--gold); }
+    .links { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .links a { background:#1f2532; border:1px solid var(--border); color:var(--gold-l); padding:5px 12px; border-radius:6px; font-size:0.82rem; text-decoration:none; font-weight:500; }
+    .links a:hover { border-color:var(--gold); background:rgba(170,138,62,0.15); }
     .btns { display:flex; gap:8px; margin-bottom:16px; }
     button { background:var(--card); color:var(--muted); border:1px solid var(--border); padding:7px 14px; border-radius:8px; cursor:pointer; }
     button.active { background:var(--gold); color:#000; font-weight:bold; }
@@ -54,9 +54,10 @@
         <div class="row"><span>關鍵字</span><span>Kiin / 기인 / 김기인</span></div>
         <div class="row"><span>捕捉快訊</span><span id="c-kiin">0 則</span></div>
         <div class="links">
-          <a href="https://chzzk.naver.com/8290089b4cc92dab6240054444cc17cc" target="_blank">📺 Chzzk 直播間</a>
-          <a href="https://www.op.gg/summoners/kr/Kiin-KR1" target="_blank">📊 OP.GG</a>
+          <a href="https://chzzk.naver.com/8290089b4cc92dab6240054444cc17cc" target="_blank">📺 Chzzk 官方直播間</a>
+          <a href="https://www.op.gg/summoners/kr/Kiin-KR1" target="_blank">📊 OP.GG 戰績</a>
         </div>
+      </div>
       <div class="card">
         <div class="p-head">
           <div class="av-box"><img src="./ruler.png" class="av" onerror="this.style.display='none'"><div><strong>Ruler</strong> <small style="color:var(--gold-l)">박재혁</small><a id="live-Ruler" class="live-badge" target="_blank">🔴 直播中</a></div></div>
@@ -65,9 +66,11 @@
         <div class="row"><span>關鍵字</span><span>Ruler / 룰러 / 박재혁</span></div>
         <div class="row"><span>捕捉快訊</span><span id="c-ruler">0 則</span></div>
         <div class="links">
-          <a href="https://www.sooplive.com/station/pwh9811" target="_blank">🎥 SOOP 直播間</a>
-          <a href="https://www.op.gg/summoners/kr/Ruler-KR1" target="_blank">📊 OP.GG</a>
+          <a href="https://www.sooplive.com/station/pwh9811" target="_blank">🎥 SOOP 官方直播間</a>
+          <a href="https://www.op.gg/summoners/kr/Ruler-KR1" target="_blank">📊 OP.GG 戰績</a>
         </div>
+      </div>
+    </div>
     <div class="btns">
       <button class="active" onclick="setF('ALL',this)">全部動態</button>
       <button onclick="setF('Kiin',this)">只看 Kiin</button>
