@@ -26,6 +26,7 @@ jobs:
       - name: 執行轉會與兵役雷達
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
         run: python transfer_radar.py
 
       - name: 儲存已通知紀錄與儀表板資料
