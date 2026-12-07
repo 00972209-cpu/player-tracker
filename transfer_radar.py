@@ -8,19 +8,11 @@ import requests
 
 # ================= Kiin & Ruler 全功能情報雷達設定 =================
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
-STEAM_API_KEY = os.environ.get("STEAM_API_KEY", "")  # 未來若申請 Steam API 可放進 GitHub Secrets
 MAX_AGE_HOURS = 2
 
-# 1. 直播頻道設定（已啟用）
 STREAM_CHANNELS = {
     "Kiin": {"platform": "chzzk", "channel_id": "8290089b4cc92dab6240054444cc17cc"},
     "Ruler": {"platform": "soop", "channel_id": "pwh9811"},
-}
-
-# 2. 【預留】Steam 遊戲動態偵測（未來拿到 17 位數 SteamID64 填入引號內即可啟用）
-STEAM_IDS = {
-    "Kiin": "",
-    "Ruler": "",
 }
 
 PLAYER_QUERIES = {
@@ -30,7 +22,7 @@ PLAYER_QUERIES = {
         '"기인" 롤 when:1d',
         '"김기인" LCK when:1d',
         '"기인" 이적 OR 루머 OR 펨코 when:1d',
-        '"기인" 목격 OR 강연 OR 특강 OR 공항 OR 일본 when:1d',  # 新增：巧遇/演講/線下動態
+        '"김기인" OR "기인" 목격 OR 강연 OR 일본 OR 행사 when:1d',
     ],
     "Ruler": [
         '"Ruler" LoL when:1d',
@@ -38,7 +30,7 @@ PLAYER_QUERIES = {
         '"룰러" 롤 when:1d',
         '"박재혁" 롤 when:1d',
         '"룰러" 이적 OR 루머 OR 펨코 when:1d',
-        '"룰러" 목격 OR 강연 OR 특강 OR 공항 OR 일본 when:1d',  # 新增：巧遇/演講/線下動態
+        '"박재혁" OR "룰러" 목격 OR 강연 OR 일본 OR 행사 when:1d',
     ],
 }
 
@@ -48,7 +40,6 @@ PLAYER_DISPLAY = {
 }
 
 MILITARY_KW = ["兵役", "入伍", "免役", "體檢", "military", "입대", "군대", "병역", "면제"]
-EVENT_KW = ["목격", "실물", "강연", "특강", "대학교", "팬미팅", "공항", "일본", "巧遇", "演講", "見面會"]
 TRANSFER_KW = [
     "轉會", "離隊", "續約", "加盟", "退役", "退休", "FA", "自由人", "官宣",
     "合約", "報價", "陣容", "重返", "leave", "join", "sign", "extend", "re-sign",
@@ -56,7 +47,11 @@ TRANSFER_KW = [
     "part ways", "이적", "재계약", "영입", "종료", "은퇴", "스토브리그", "로스터", "오피셜",
 ]
 RUMOR_KW = ["爆料", "傳聞", "rumor", "leak", "펨코", "인벤", "찌라시", "썰"]
-ALL_KEYWORDS = MILITARY_KW + EVENT_KW + TRANSFER_KW + RUMOR_KW
+EVENT_KW = [
+    "偶遇", "野生", "合照", "演講", "見面會", "講座", "採訪",
+    "목격", "실물", "사진", "싸인", "일본", "여행", "우연히", "강연", "특강", "서울대", "행사", "팬미팅", "인터뷰",
+]
+ALL_KEYWORDS = MILITARY_KW + TRANSFER_KW + RUMOR_KW + EVENT_KW
 # ===============================================================
 
 HISTORY_FILE = "notified_news.txt"
@@ -68,7 +63,7 @@ def classify_tag(title):
     if any(k.lower() in t for k in MILITARY_KW):
         return "兵役動態"
     if any(k.lower() in t for k in EVENT_KW):
-        return "巧遇/活動"
+        return "日常/活動"
     if any(k.lower() in t for k in RUMOR_KW):
         return "韓網爆料"
     if any(k.lower() in t for k in TRANSFER_KW):
@@ -111,11 +106,12 @@ def send_discord(title, link, tw_pub_str, player_label, lang_tag, category_tag):
     if not WEBHOOK_URL:
         return
     color_map = {
-        "兵役動態": 15158332,  # 紅色
-        "巧遇/活動": 3447003,   # 藍色
-        "韓網爆料": 10181046,  # 紫色
+        "兵役動態": 15158332,
+        "日常/活動": 3066993,
+        "韓網爆料": 10181046,
+        "轉會情報": 16766720,
     }
-    color = color_map.get(category_tag, 16766720)  # 預設金色
+    color = color_map.get(category_tag, 16766720)
     data = {
         "content": f"⚡ **【{player_label}｜{category_tag}｜{lang_tag}】** 偵測到最新動態！",
         "embeds": [{
@@ -177,30 +173,6 @@ def check_streams(notified_links, dashboard_data):
                 notified_links.add(live_key)
 
 
-def check_steam(notified_links):
-    """預留的 Steam 遊戲狀態偵測引擎（需填入 STEAM_API_KEY 與 STEAM_IDS 才會啟動）"""
-    if not STEAM_API_KEY:
-        return
-    for player, sid in STEAM_IDS.items():
-        if not sid.strip():
-            continue
-        try:
-            url = f"http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key={STEAM_API_KEY}&steamids={sid}"
-            res = requests.get(url, timeout=8).json()
-            players = res.get("response", {}).get("players", [])
-            if players and players[0].get("gameextrainfo"):
-                game_name = players[0]["gameextrainfo"]
-                game_key = f"STEAM_{player}_{game_name}_{datetime.now(timezone.utc).strftime('%Y-%m-%d_%H')}"
-                if game_key not in notified_links and WEBHOOK_URL:
-                    requests.post(WEBHOOK_URL, json={
-                        "content": f"🎮 **【{PLAYER_DISPLAY[player]} 私下開玩啦！】** 正在 Steam 上遊玩：**{game_name}**"
-                    })
-                    save_history(game_key)
-                    notified_links.add(game_key)
-        except Exception as e:
-            print(f"[{player}] Steam 狀態檢查略過：{e}")
-
-
 def check_news():
     notified_links = load_history()
     dashboard_data = load_dashboard()
@@ -209,11 +181,8 @@ def check_news():
     tw_tz = timezone(timedelta(hours=8))
     now_tw_str = now_utc.astimezone(tw_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-    # 1. 檢查直播與 Steam 遊戲狀態
     check_streams(notified_links, dashboard_data)
-    check_steam(notified_links)
 
-    # 2. 巡邏新聞、論壇爆料與巧遇/活動
     sources = [
         ("韓媒/論壇", "hl=ko&gl=KR&ceid=KR:ko"),
         ("國際外電", "hl=en-US&gl=US&ceid=US:en"),
