@@ -8,11 +8,18 @@ import requests
 
 # ================= Kiin & Ruler 全功能情報雷達設定 =================
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK")
+RIOT_API_KEY = os.environ.get("RIOT_API_KEY")
 MAX_AGE_HOURS = 2
 
 STREAM_CHANNELS = {
     "Kiin": {"platform": "chzzk", "channel_id": "8290089b4cc92dab6240054444cc17cc"},
     "Ruler": {"platform": "soop", "channel_id": "pwh9811"},
+}
+
+# 選手當前的韓服 Riot ID（若選手改名或換小號，可從儀表板的 Deeplol/DPM 查看後更新這裡）
+PRO_RIOT_IDS = {
+    "Kiin": {"gameName": "Kiin", "tagLine": "KR1"},
+    "Ruler": {"gameName": "Ruler", "tagLine": "KR1"},
 }
 
 PLAYER_QUERIES = {
@@ -173,6 +180,43 @@ def check_streams(notified_links, dashboard_data):
                 notified_links.add(live_key)
 
 
+def check_lol_spectator(notified_links):
+    if not RIOT_API_KEY:
+        return
+    headers = {"X-Riot-Token": RIOT_API_KEY}
+
+    for player, info in PRO_RIOT_IDS.items():
+        try:
+            acc_url = f"https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{urllib.parse.quote(info['gameName'])}/{urllib.parse.quote(info['tagLine'])}"
+            acc_res = requests.get(acc_url, headers=headers, timeout=8)
+            if acc_res.status_code != 200:
+                continue
+            puuid = acc_res.json().get("puuid")
+
+            spec_url = f"https://kr.api.riotgames.com/lol/spectator/v5/active-games/by-puuid/{puuid}"
+            spec_res = requests.get(spec_url, headers=headers, timeout=8)
+
+            if spec_res.status_code == 200:
+                game_data = spec_res.json()
+                game_id = game_data.get("gameId")
+                match_key = f"LOL_GAME_{player}_{game_id}"
+
+                if match_key not in notified_links and WEBHOOK_URL:
+                    opgg_url = f"https://www.op.gg/summoners/kr/{urllib.parse.quote(info['gameName'])}-{urllib.parse.quote(info['tagLine'])}/ingame"
+                    requests.post(WEBHOOK_URL, json={
+                        "content": f"🎮 **【{PLAYER_DISPLAY[player]} 韓服開打啦！】** 偵測到正在進行排位對戰！",
+                        "embeds": [{
+                            "title": "點擊前往 OP.GG 開啟即時觀戰 (Spectate)",
+                            "url": opgg_url,
+                            "color": 3447003
+                        }]
+                    })
+                    save_history(match_key)
+                    notified_links.add(match_key)
+        except Exception as e:
+            print(f"[{player}] Riot API 狀態檢查略過：{e}")
+
+
 def check_news():
     notified_links = load_history()
     dashboard_data = load_dashboard()
@@ -182,6 +226,7 @@ def check_news():
     now_tw_str = now_utc.astimezone(tw_tz).strftime("%Y-%m-%d %H:%M:%S")
 
     check_streams(notified_links, dashboard_data)
+    check_lol_spectator(notified_links)
 
     sources = [
         ("韓媒/論壇", "hl=ko&gl=KR&ceid=KR:ko"),
