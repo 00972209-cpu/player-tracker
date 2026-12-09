@@ -1,5 +1,5 @@
 {
-  "last_scan": "2026-12-09 15:50:25",
+  "last_scan": "2026-12-09 17:42:43",
   "news": [
     {
       "player": "Kiin",
@@ -122,9 +122,9 @@
   ],
   "streams": {
     "Kiin": {
-      "is_live": false,
+      "is_live": true,
       "url": "https://chzzk.naver.com/live/8290089b4cc92dab6240054444cc17cc",
-      "title": ""
+      "title": "Kiin HLE의 라이브 방송"
     },
     "Ruler": {
       "is_live": false,
