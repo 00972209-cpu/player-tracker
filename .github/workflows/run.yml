@@ -1,0 +1,28 @@
+name: 選手動態監控排程
+
+on:
+  # 允許手動點擊按鈕立刻測試
+  workflow_dispatch:
+  # 設定每小時整點自動執行一次（測試成功後可改成每 10 分鐘）
+  schedule:
+    - cron: '0 * * * *'
+
+jobs:
+  run-tracker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下載程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 安裝必要套件
+        run: pip install requests
+
+      - name: 執行通知程式
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python test_notify.py
