@@ -1,19 +1,89 @@
 import os
+import json
 import requests
 from datetime import datetime, timezone, timedelta
 
-# 讀取剛剛存在 GitHub 保險箱裡的 DC 網址
-webhook_url = os.environ.get("DISCORD_WEBHOOK")
+DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
+RIOT_API_KEY = os.environ.get("RIOT_API_KEY")
+HEADERS = {"X-Riot-Token": RIOT_API_KEY}
 
-# 取得目前台灣時間 (UTC+8)
-tw_time = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
+# 追蹤名單（韓服常用帳號）
+PLAYERS = [
+    {"name": "Ruler", "gameName": "귀찮게하지마", "tagLine": "KR3"},
+    {"name": "Kiin", "gameName": "kiin", "tagLine": "KR1"}
+]
 
-# 要傳送到 DC 的內容
-message = {
-    "username": "Ruler & Kiin 情報雷達",
-    "content": f"✅ **雲端測試成功！**\n現在台灣時間是：`{tw_time}`\n即使你的電腦關機，這個通知系統依然在雲端正常運作中！"
-}
+STATE_FILE = "last_matches.json"
 
-# 發送通知
-response = requests.post(webhook_url, json=message)
-print("發送狀態碼:", response.status_code)
+def load_state():
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+def save_state(state):
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+
+def get_puuid(game_name, tag_line):
+    url = f"https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{game_name}/{tag_line}"
+    res = requests.get(url, headers=HEADERS)
+    if res.status_code == 200:
+        return res.json().get("puuid")
+    return None
+
+def get_latest_match_id(puuid):
+    url = f"https://asia.api.riotgames.com/lol/match/v5/matches/by-puuid/{puuid}/ids?start=0&count=1"
+    res = requests.get(url, headers=HEADERS)
+    if res.status_code == 200 and res.json():
+        return res.json()[0]
+    return None
+
+def get_match_detail(match_id, target_puuid):
+    url = f"https://asia.api.riotgames.com/lol/match/v5/matches/{match_id}"
+    res = requests.get(url, headers=HEADERS)
+    if res.status_code != 200:
+        return None
+    data = res.json()["info"]
+    for p in data["participants"]:
+        if p["puuid"] == target_puuid:
+            win = "🏆 勝利" if p["win"] else "💀 落敗"
+            champ = p["championName"]
+            kda = f"{p['kills']}/{p['deaths']}/{p['assists']}"
+            mode = data["gameMode"]
+            duration_min = data["gameDuration"] // 60
+            return f"**{win}** | 英雄：`{champ}` | KDA：`{kda}` | 模式：{mode}（{duration_min}分鐘）"
+    return None
+
+def main():
+    state = load_state()
+    updated = False
+
+    for player in PLAYERS:
+        name = player["name"]
+        puuid = get_puuid(player["gameName"], player["tagLine"])
+        if not puuid:
+            print(f"無法取得 {name} 的資料，請檢查 API Key 或遊戲 ID")
+            continue
+
+        latest_match = get_latest_match_id(puuid)
+        if not latest_match:
+            continue
+
+        # 只有當出現「新對戰紀錄」時才發送 Discord 通知
+        if state.get(name) != latest_match:
+            detail = get_match_detail(latest_match, puuid)
+            if detail:
+                msg = {
+                    "username": "LCK 韓服偷練雷達",
+                    "content": f"🚨 **{name} 剛結束一場韓服對戰！**\n{detail}\n對戰編號：`{latest_match}`"
+                }
+                requests.post(DISCORD_WEBHOOK, json=msg)
+                state[name] = latest_match
+                updated = True
+
+    if updated:
+        save_state(state)
+
+if __name__ == "__main__":
+    main()
