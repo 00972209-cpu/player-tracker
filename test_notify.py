@@ -86,13 +86,5 @@ def main():
     if updated:
         save_state(state)
 
-    # 測試診斷回報：每次執行都把目前檢查結果傳到 Discord（確認正常後可刪除這段）
-    if logs:
-        report = {
-            "username": "系統診斷回報",
-            "content": "🔍 **本次檢查結果報告：**\n" + "\n".join(logs)
-        }
-        requests.post(DISCORD_WEBHOOK, json=report)
-
 if __name__ == "__main__":
     main()
