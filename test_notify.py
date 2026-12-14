@@ -1,60 +1,3 @@
-import os
-import json
-import requests
-from datetime import datetime, timezone, timedelta
-
-DISCORD_WEBHOOK = (os.environ.get("DISCORD_WEBHOOK") or "").strip()
-RIOT_API_KEY = (os.environ.get("RIOT_API_KEY") or "").strip()
-HEADERS = {"X-Riot-Token": RIOT_API_KEY}
-
-# 追蹤名單（韓服常用帳號）
-PLAYERS = [
-    {"name": "Ruler", "gameName": "귀찮게하지마", "tagLine": "KR3"},
-    {"name": "Kiin", "gameName": "kiin", "tagLine": "KR1"}
-]
-
-STATE_FILE = "last_matches.json"
-
-def load_state():
-    if os.path.exists(STATE_FILE):
-        with open(STATE_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
-
-def save_state(state):
-    with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump(state, f, ensure_ascii=False, indent=2)
-
-def get_puuid(game_name, tag_line):
-    url = f"https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{game_name}/{tag_line}"
-    res = requests.get(url, headers=HEADERS)
-    if res.status_code == 200:
-        return res.json().get("puuid")
-    return None
-
-def get_latest_match_id(puuid):
-    url = f"https://asia.api.riotgames.com/lol/match/v5/matches/by-puuid/{puuid}/ids?start=0&count=1"
-    res = requests.get(url, headers=HEADERS)
-    if res.status_code == 200 and res.json():
-        return res.json()[0]
-    return None
-
-def get_match_detail(match_id, target_puuid):
-    url = f"https://asia.api.riotgames.com/lol/match/v5/matches/{match_id}"
-    res = requests.get(url, headers=HEADERS)
-    if res.status_code != 200:
-        return None
-    data = res.json()["info"]
-    for p in data["participants"]:
-        if p["puuid"] == target_puuid:
-            win = "🏆 勝利" if p["win"] else "💀 落敗"
-            champ = p["championName"]
-            kda = f"{p['kills']}/{p['deaths']}/{p['assists']}"
-            mode = data["gameMode"]
-            duration_min = data["gameDuration"] // 60
-            return f"**{win}** | 英雄：`{champ}` | KDA：`{kda}` | 模式：{mode}（{duration_min}分鐘）"
-    return None
-
 def main():
     state = load_state()
     updated = False
@@ -63,14 +6,16 @@ def main():
         name = player["name"]
         puuid = get_puuid(player["gameName"], player["tagLine"])
         if not puuid:
-            print(f"無法取得 {name} 的資料，請檢查 API Key 或遊戲 ID")
+            print(f"❌ 無法取得 {name} 的帳號資料（請檢查 Riot API Key 是否過期，或該 ID 已改名）")
             continue
 
         latest_match = get_latest_match_id(puuid)
         if not latest_match:
+            print(f"⚠️ 已找到 {name} 帳號，但查無近期對戰紀錄")
             continue
 
-        # 只有當出現「新對戰紀錄」時才發送 Discord 通知
+        print(f"✅ 成功抓到 {name} 最新對戰編號：{latest_match}")
+
         if state.get(name) != latest_match:
             detail = get_match_detail(latest_match, puuid)
             if detail:
@@ -81,9 +26,8 @@ def main():
                 requests.post(DISCORD_WEBHOOK, json=msg)
                 state[name] = latest_match
                 updated = True
+        else:
+            print(f"ℹ️ {name} 的這場對戰已經通知過了，本次略過")
 
     if updated:
         save_state(state)
-
-if __name__ == "__main__":
-    main()
