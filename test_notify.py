@@ -3,8 +3,8 @@ import json
 import requests
 from datetime import datetime, timezone, timedelta
 
-DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
-RIOT_API_KEY = os.environ.get("RIOT_API_KEY")
+DISCORD_WEBHOOK = (os.environ.get("DISCORD_WEBHOOK") or "").strip()
+RIOT_API_KEY = (os.environ.get("RIOT_API_KEY") or "").strip()
 HEADERS = {"X-Riot-Token": RIOT_API_KEY}
 
 # 追蹤名單（韓服常用帳號）
