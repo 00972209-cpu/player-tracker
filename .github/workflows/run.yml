@@ -3,9 +3,9 @@ name: 選手動態監控排程
 on:
   workflow_dispatch:
   schedule:
-    # 每 5 分鐘啟動一次雲端排程（搭配程式內每 15 秒檢查，實現無縫秒收開播通知）
-    - cron: '*/5 * * * *'
-
+    # 台灣時間 15:00 ~ 04:55（對應 UTC 時間 07:00 ~ 20:55）每 5 分鐘啟動一次
+    - cron: '*/5 7-20 * * *'
+    
 permissions:
   contents: write
 
