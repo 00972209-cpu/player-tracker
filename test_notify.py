@@ -138,12 +138,18 @@ def check_news(state):
 
 def main():
     state = load_state()
+    
+    # 戰績與新聞在每次啟動時檢查一次（每 5 分鐘）
     u1 = check_lol_matches(state)
-    u2 = check_soop_live(state)
     u3 = check_news(state)
-
-    if u1 or u2 or u3:
+    if u1 or u3:
         save_state(state)
+
+    # 開播雷達進入「15 秒極速盯梢模式」（持續巡邏 4 分半鐘，共 18 次）
+    for _ in range(18):
+        if check_soop_live(state):
+            save_state(state)
+        time.sleep(15)
 
 if __name__ == "__main__":
     main()
