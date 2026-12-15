@@ -1,0 +1,41 @@
+{
+  "last_updated": "2026-12-15 21:30",
+  "players": [
+    {
+      "id": "ruler",
+      "name": "Ruler (박재혁)",
+      "team": "Gen.G Esports",
+      "role": "ADC / Bot",
+      "contract_until": "2027-11 (多年度合約)",
+      "military_status": "免役 (2022 杭州亞運金牌藝術體育要員)",
+      "stream_platform": "SOOP (ID: pwh9811)",
+      "stream_url": "https://ch.sooplive.co.kr/pwh9811",
+      "opgg_url": "https://www.op.gg/summoners/kr/%EA%B7%80%EC%B0%AE%EA%B2%8C%ED%95%98%EC%A7%80%EB%A7%88-KR3",
+      "status_note": "休賽期調整中，偶爾開台與雙排",
+      "retirement_plan": "現役核心主力，暫無退役計畫"
+    },
+    {
+      "id": "kiin",
+      "name": "Kiin (김기인)",
+      "team": "Hanwha Life Esports (HLE)",
+      "role": "TOP",
+      "contract_until": "2026年底轉會加盟 HLE",
+      "military_status": "待服役 (1999年生，關注後續兵役動態)",
+      "stream_platform": "Naver CHZZK",
+      "stream_url": "https://chzzk.naver.com/",
+      "opgg_url": "https://www.op.gg/summoners/kr/kiin-KR1",
+      "status_note": "2026冬季轉會期加入 HLE，備戰新賽季",
+      "retirement_plan": "現役頂級上單，衝擊世界賽冠軍"
+    }
+  ],
+  "schedules": [
+    {"date": "2026-12", "player": "全員", "type": "轉會/休賽期", "title": "冬季轉會期陣容官宣與新賽季磨合"},
+    {"date": "2027-01", "player": "Ruler & Kiin", "type": "官方賽事", "title": "2027 LCK 新賽季開幕戰預備"}
+  ],
+  "recent_matches": [],
+  "recent_news": [],
+  "korean_notes": [
+    {"kr": "나이스 (Nice)", "zh": "打得好 / 漂亮", "context": "團戰打贏時最常喊的口頭禪"},
+    {"kr": "까비 (아깝다)", "zh": "可惜了", "context": "差一點單殺或差點逃掉時"}
+  ]
+}
